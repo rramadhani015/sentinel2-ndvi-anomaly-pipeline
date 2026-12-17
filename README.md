@@ -32,7 +32,7 @@ flowchart TD
     subgraph VectorDB ["Stages 4 & 5: Vectorization & Storage"]
         I -->|rasterio.features.shapes| J["GeoDataFrame Polygons"]
         J -->|Reproject to EPSG:4326| K["WGS84 Geometric Features"]
-        K -->|to_postgis()| L[("PostGIS Table: crop_anomalies")]
+        K -->|"to_postgis()"| L[(PostGIS Table)]
     end
 
     subgraph Serving ["Serving Layer"]
