@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoAI Crop Health Pipeline - Presentation Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>">
+
+  <link rel="stylesheet" href="static/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';" />
+  <script src="static/leaflet.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';"></script>
+  <script>
+    if (typeof L === 'undefined') {
+      document.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">');
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
+    }
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.0/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'dark',
+      themeVariables: {
+        darkMode: true,
+        background: '#0f172a',
+        primaryColor: '#0284c7',
+        primaryTextColor: '#f8fafc',
+        primaryBorderColor: '#38bdf8',
+        lineColor: '#94a3b8',
+        secondaryColor: '#7c3aed',
+        tertiaryColor: '#1e293b'
+      }
+    });
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-6 { gap: 1.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (min-width: 640px) {
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:block { display: block; }
+    }
+    @media (min-width: 768px) {
+      .md\:flex-row { flex-direction: row; }
+      .md\:items-center { align-items: center; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .md\:p-6 { padding: 1.5rem; }
+      .md\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    }
+    .max-w-7xl { max-width: 80rem; margin-left: auto; margin-right: auto; }
+    .max-w-xs { max-width: 20rem; }
+    .w-full { width: 100%; }
+    .h-3 { height: 0.75rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .w-3 { width: 0.75rem; }
+    .h-3 { height: 0.75rem; }
+    .min-h-screen { min-height: 100vh; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-5 { padding-bottom: 1.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mt-5 { margin-top: 1.25rem; }
+    .ml-2 { margin-left: 0.5rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-t { border-top-width: 1px; border-top-style: solid; }
+    .border-b-2 { border-bottom-width: 2px; border-bottom-style: solid; }
+    .border-slate-800 { border-color: #1e293b; }
+    .border-slate-700 { border-color: #334155; }
+    .border-slate-700\/80 { border-color: rgba(51,65,85,0.8); }
+    .border-cyan-400 { border-color: #22d3ee; }
+    .border-cyan-500\/20 { border-color: rgba(6,182,212,0.2); }
+    .border-emerald-500\/20 { border-color: rgba(16,185,129,0.2); }
+    .border-purple-500\/20 { border-color: rgba(168,85,247,0.2); }
+    .border-blue-500\/20 { border-color: rgba(59,130,246,0.2); }
+    .border-transparent { border-color: transparent; }
+    .bg-\[\#0b0f17\] { background-color: #0b0f17; }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-slate-900\/80 { background-color: rgba(15,23,42,0.8); }
+    .bg-slate-900\/90 { background-color: rgba(15,23,42,0.9); }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-800\/40 { background-color: rgba(30,41,59,0.4); }
+    .bg-slate-800\/50 { background-color: rgba(30,41,59,0.5); }
+    .bg-slate-800\/80 { background-color: rgba(30,41,59,0.8); }
+    .bg-cyan-600 { background-color: #0891b2; }
+    .bg-cyan-500 { background-color: #06b6d4; }
+    .bg-cyan-400 { background-color: #22d3ee; }
+    .bg-cyan-500\/10 { background-color: rgba(6,182,212,0.1); }
+    .bg-rose-600 { background-color: #e11d48; }
+    .bg-rose-500 { background-color: #f43f5e; }
+    .bg-emerald-500 { background-color: #10b981; }
+    .bg-emerald-500\/10 { background-color: rgba(16,185,129,0.1); }
+    .bg-purple-500 { background-color: #a855f7; }
+    .bg-purple-500\/10 { background-color: rgba(168,85,247,0.1); }
+    .bg-blue-500 { background-color: #3b82f6; }
+    .bg-blue-500\/10 { background-color: rgba(59,130,246,0.1); }
+    .bg-amber-500 { background-color: #f59e0b; }
+    .text-white { color: #ffffff; }
+    .text-slate-200 { color: #e2e8f0; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-cyan-400 { color: #22d3ee; }
+    .text-emerald-400 { color: #34d399; }
+    .text-rose-400 { color: #fb7185; }
+    .text-blue-400 { color: #60a5fa; }
+    .text-purple-400 { color: #c084fc; }
+    .text-amber-400 { color: #fbbf24; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .antialiased { -webkit-font-smoothing: antialiased; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-hidden { overflow: hidden; }
+    .transition { transition: all 150ms cubic-bezier(0.4,0,0.2,1); }
+    .leading-relaxed { line-height: 1.625; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .bottom-6 { bottom: 1.5rem; }
+    .left-6 { left: 1.5rem; }
+    .z-0 { z-index: 0; }
+    .z-\[1000\] { z-index: 1000; }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.2); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4); }
+    .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0,0,0,0.4); }
+    .backdrop-blur { backdrop-filter: blur(8px); }
+    button, select { cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    .divide-y > * + * { border-top-width: 1px; border-top-style: solid; border-color: #1e293b; }
+    #map {
+      height: 520px;
+      width: 100%;
+      border-radius: 0.75rem;
+      background-color: #111827;
+    }
+    .leaflet-popup-content-wrapper {
+      background-color: #1e293b !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #475569 !important;
+      border-radius: 0.5rem !important;
+    }
+    .leaflet-popup-tip { background-color: #1e293b !important; }
+    .mermaid svg { max-width: 100% !important; height: auto; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b0f17] text-slate-200 antialiased p-4 md:p-6">
+
+  <header class="max-w-7xl mx-auto mb-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            ICAETI Conference Research
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+            Sentinel-2 MSI Level-2A
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
+            PostGIS + FastAPI
+          </span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
+          🌾 Cloud-Native GeoAI Crop Health Monitoring
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Automated Sentinel-2 STAC Ingestion, NDVI Cloud Masking, Unsupervised Isolation Forest Anomaly Detection, &amp; PostGIS Spatial Serving
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="zoomToAOI()" class="px-3.5 py-2 rounded-lg bg-cyan-600 text-white text-xs font-medium transition shadow-sm">
+          🎯 Focus AOI
+        </button>
+        <button onclick="toggleAnomalies()" id="btn-toggle-anom" class="px-3.5 py-2 rounded-lg bg-rose-600 text-white text-xs font-medium transition shadow-sm">
+          🚨 Toggle Anomalies
+        </button>
+        <button onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium border border-slate-700 transition">
+          🖨️ Export
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-sm">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">Study Region (AOI)</div>
+        <div class="text-xl font-bold text-cyan-400 mt-1">Tanah Laut, ID</div>
+        <div class="text-xs text-slate-500 mt-1">BBOX: 114.65°E, -3.95°S to 114.85°E, -3.75°S</div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-sm">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">Extracted Anomalies</div>
+        <div class="text-xl font-bold text-rose-400 mt-1">40,361 Polygons</div>
+        <div class="text-xs text-slate-500 mt-1">15.68 MB GeoJSON (16,445,025 bytes)</div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-sm">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">Pipeline Benchmark</div>
+        <div class="text-xl font-bold text-emerald-400 mt-1">242.74 Seconds</div>
+        <div class="text-xs text-slate-500 mt-1">120.56M Pixels (10m grid, 10,980² px)</div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-sm">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">ML Model &amp; Param</div>
+        <div class="text-xl font-bold text-purple-400 mt-1">Isolation Forest</div>
+        <div class="text-xs text-slate-500 mt-1">Contamination = 0.05 | SCL 4,5 Mask</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto space-y-6">
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg relative">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="font-semibold text-white text-base">Spatial Anomaly Classification Map</h2>
+          <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+            Interactive Leaflet Viewer
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs">
+          <div class="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+            <span class="text-slate-300">AOI BBOX</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 ml-2"></span>
+            <span class="text-slate-300">Anomalous Crop Zone</span>
+          </div>
+
+          <select id="sourceSelector" onchange="changeDataSource(this.value)" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5">
+            <option value="embedded">Dataset: Representative Anomaly Sample</option>
+            <option value="live">Dataset: Live FastAPI Endpoint (localhost:8000)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="map" class="shadow-inner relative z-0"></div>
+
+      <div class="absolute bottom-6 left-6 z-[1000] bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-xl p-3 text-xs max-w-xs shadow-xl hidden sm:block">
+        <div class="font-semibold text-slate-200 mb-1">📍 Tanah Laut Area of Interest</div>
+        <p class="text-slate-400 leading-relaxed">
+          Bounding Box: <strong>[114.65, -3.95, 114.85, -3.75]</strong>. Crimson polygons represent low-vegetation anomaly regions (<span class="text-rose-400 font-mono">anomaly = -1</span>).
+        </p>
+        <div class="mt-2 pt-2 border-t border-slate-800 flex justify-between text-slate-400">
+          <span>CRS: <strong>EPSG:4326</strong></span>
+          <span id="activePolygonCount">Loaded: 4 sample zones</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <div class="flex flex-wrap border-b border-slate-800 gap-6 text-sm font-medium mb-6">
+        <button onclick="switchTab('benchmark')" id="tab-btn-benchmark" class="pb-3 border-b-2 border-cyan-400 text-cyan-400 transition">
+          📊 Benchmark Breakdown (Table I)
+        </button>
+        <button onclick="switchTab('methodology')" id="tab-btn-methodology" class="pb-3 border-b-2 border-transparent text-slate-400 transition">
+          🔬 GeoAI Methodology &amp; Formulas
+        </button>
+        <button onclick="switchTab('architecture')" id="tab-btn-architecture" class="pb-3 border-b-2 border-transparent text-slate-400 transition">
+          🏛️ Architecture &amp; Mermaid Logic Diagrams
+        </button>
+      </div>
+
+      <div id="tab-benchmark" class="space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">Table I: Phase-by-Phase Runtime Deconstruction</h3>
+            <p class="text-sm text-slate-400 mt-0.5">Empirical measurement of full local pipeline execution on 120.56M pixel scene</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs uppercase tracking-wider text-slate-400">Total Pipeline Runtime</span>
+            <div class="text-2xl font-bold text-emerald-400">242.74 s (100.0%)</div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-300">Stage 1: STAC API Data Ingestion (B04, B08, SCL)</span>
+              <span class="text-cyan-400 font-mono">158.13 s (65.1%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+              <div class="bg-cyan-500 h-3 rounded-full" style="width: 65.1%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-300">Stage 2: Preprocessing (SCL Resampling &amp; NDVI Masking)</span>
+              <span class="text-blue-400 font-mono">1.45 s (0.6%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+              <div class="bg-blue-500 h-3 rounded-full" style="width: 2%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-300">Stage 3: GeoAI Isolation Forest Inference</span>
+              <span class="text-purple-400 font-mono">75.75 s (31.2%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+              <div class="bg-purple-500 h-3 rounded-full" style="width: 31.2%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-300">Stage 4: Raster-to-Vector Feature Extraction (40,361 polygons)</span>
+              <span class="text-amber-400 font-mono">5.13 s (2.1%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+              <div class="bg-amber-500 h-3 rounded-full" style="width: 3.5%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-300">Stage 5: Database Persistence (PostGIS Insertion)</span>
+              <span class="text-emerald-400 font-mono">2.26 s (0.9%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+              <div class="bg-emerald-500 h-3 rounded-full" style="width: 2%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800 mt-4">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-800/80 text-slate-200 font-semibold border-b border-slate-700">
+              <tr>
+                <th class="p-3">Pipeline Stage</th>
+                <th class="p-3">Technical Operation</th>
+                <th class="p-3 text-right">Runtime (s)</th>
+                <th class="p-3 text-right">Relative Share (%)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 font-mono">
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-sans font-medium text-white">Stage 1: Ingestion</td>
+                <td class="p-3 font-sans text-slate-400">STAC Query &amp; Streaming B04, B08, SCL</td>
+                <td class="p-3 text-right text-cyan-400">158.13 s</td>
+                <td class="p-3 text-right">65.1%</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-sans font-medium text-white">Stage 2: Preprocessing</td>
+                <td class="p-3 font-sans text-slate-400">20m SCL Resample, Masking, &amp; NDVI</td>
+                <td class="p-3 text-right text-blue-400">1.45 s</td>
+                <td class="p-3 text-right">0.6%</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-sans font-medium text-white">Stage 3: GeoAI ML</td>
+                <td class="p-3 font-sans text-slate-400">Unsupervised Isolation Forest (contamination = 0.05)</td>
+                <td class="p-3 text-right text-purple-400">75.75 s</td>
+                <td class="p-3 text-right">31.2%</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-sans font-medium text-white">Stage 4: Vectorization</td>
+                <td class="p-3 font-sans text-slate-400">rasterio.features.shapes Polygon Extraction</td>
+                <td class="p-3 text-right text-amber-400">5.13 s</td>
+                <td class="p-3 text-right">2.1%</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-sans font-medium text-white">Stage 5: Persistence</td>
+                <td class="p-3 font-sans text-slate-400">WGS84 Reprojection &amp; PostGIS Insertion</td>
+                <td class="p-3 text-right text-emerald-400">2.26 s</td>
+                <td class="p-3 text-right">0.9%</td>
+              </tr>
+              <tr class="bg-slate-800/50 font-semibold text-white">
+                <td class="p-3 font-sans">Total Pipeline</td>
+                <td class="p-3 font-sans">End-to-End Automated Processing</td>
+                <td class="p-3 text-right text-emerald-400">242.74 s</td>
+                <td class="p-3 text-right">100.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-methodology" class="hidden space-y-6">
+        <div>
+          <h3 class="text-lg font-bold text-white">GeoAI Mathematical Formulations</h3>
+          <p class="text-sm text-slate-400 mt-0.5">Vegetation index derivation, cloud masking filters, and anomaly isolation principles</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+            <h4 class="text-sm font-semibold text-cyan-400 mb-2">1. Normalized Difference Vegetation Index (NDVI)</h4>
+            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 font-mono text-center text-sm text-emerald-400 my-2">
+              NDVI = (NIR - Red) / (NIR + Red) = (B08 - B04) / (B08 + B04)
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed mt-2">
+              Measures chlorophyll absorption in Red (10m) versus structural reflectance in NIR (10m). High NDVI indicates vigorous photosynthesizing canopy, while suppressed values indicate stress, senescence, or bare ground.
+            </p>
+          </div>
+
+          <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+            <h4 class="text-sm font-semibold text-blue-400 mb-2">2. SCL Scene Classification &amp; Cloud Masking</h4>
+            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 font-mono text-center text-sm text-cyan-400 my-2">
+              Valid_Mask = SCL in { 4 (Vegetation), 5 (Bare Soil) }
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed mt-2">
+              The 20m Scene Classification Layer (SCL) is resampled to 10m resolution via nearest-neighbor interpolation to eliminate clouds, shadow, and water contamination without introducing synthetic intermediate categorical values.
+            </p>
+          </div>
+
+          <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+            <h4 class="text-sm font-semibold text-purple-400 mb-2">3. Isolation Forest Anomaly Detection</h4>
+            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 font-mono text-center text-sm text-purple-400 my-2">
+              s(x, n) = 2^(- E(h(x)) / c(n)) | Contamination = 0.05
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed mt-2">
+              Isolates anomalous vegetative pixels using ensemble random partitioning trees. Pixels with shortest average path lengths E(h(x)) are identified as negative anomalies (<span class="font-mono text-rose-400">-1</span>), indicating localized crop failure or structural stress.
+            </p>
+          </div>
+
+          <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+            <h4 class="text-sm font-semibold text-amber-400 mb-2">4. Raster Vectorization &amp; Spatial Indexing</h4>
+            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 font-mono text-center text-sm text-amber-400 my-2">
+              shapes(anomaly_mask) -&gt; GeoDataFrame -&gt; PostGIS (EPSG:4326)
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed mt-2">
+              Contiguous anomalous pixels are grouped into topological polygons via GDAL/Rasterio shapes extraction, converted from native UTM Zone 50S to global WGS84 coordinates, and committed to PostGIS spatial table <span class="font-mono text-white">crop_anomalies</span>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-architecture" class="hidden space-y-6">
+        <div>
+          <h3 class="text-lg font-bold text-white">Cloud-Native Architecture &amp; Core Logic Diagrams</h3>
+          <p class="text-sm text-slate-400 mt-0.5">Interactive visual workflows for data ingestion, resolution harmonization, ML inference, and spatial serving</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6">
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 font-semibold text-xs border border-blue-500/20">Logic 1</span>
+              <h4 class="text-sm font-semibold text-white">Multi-Resolution Harmonization &amp; Cloud Masking</h4>
+            </div>
+            <div class="mermaid">
+flowchart TD
+    B04["B04 Red Band 10m"]
+    B08["B08 NIR Band 10m"]
+    SCL["SCL Scene Classification Layer 20m"]
+
+    SCL -->|"Nearest Neighbor Resample"| SCL10m["SCL Upsampled to 10m Grid"]
+    SCL10m --> MaskCheck{"SCL Class Check"}
+    MaskCheck -->|"Class 4 or 5"| ValidMask["valid_mask = True"]
+    MaskCheck -->|"Cloud Shadow Water"| InvalidMask["valid_mask = False: Masked Out"]
+
+    B04 --> NDVICalc["Calculate NDVI: (NIR - Red) / (NIR + Red)"]
+    B08 --> NDVICalc
+
+    NDVICalc --> Apply{"Apply Validity Mask"}
+    ValidMask --> Apply
+    InvalidMask --> Apply
+    Apply -->|"Valid Pixel"| Keep["Retain Float32 NDVI Value"]
+    Apply -->|"Cloud or Invalid"| SetNaN["Assign Pixel to NaN"]
+    Keep --> CleanRaster["Clean NDVI Matrix 10980x10980"]
+    SetNaN --> CleanRaster
+            </div>
+          </div>
+
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 font-semibold text-xs border border-purple-500/20">Logic 2</span>
+              <h4 class="text-sm font-semibold text-white">Isolation Forest Anomaly Detection &amp; Polygon Extraction</h4>
+            </div>
+            <div class="mermaid">
+flowchart TD
+    CleanRaster["Clean NDVI Matrix"] --> Flatten["Flatten Non-NaN Vegetated Pixels into 1D Array"]
+    Flatten --> iForest["Isolation Forest Model: Contamination 0.05"]
+    iForest --> Predict["Fit and Predict: +1 Normal vs -1 Anomaly"]
+    Predict --> Rebuild["Reconstruct 2D Spatial Raster 10980x10980"]
+    Rebuild --> FilterAnom["Filter Anomalous Pixels: Anomaly Score -1"]
+    FilterAnom --> Shapes["Extract Shapes via rasterio.features.shapes"]
+    Shapes --> Polygons["GeoDataFrame Polygon Topologies"]
+    Polygons --> Reproject["Reproject to WGS84 EPSG 4326"]
+    Reproject --> PostGIS[("PostGIS Table: crop_anomalies")]
+            </div>
+          </div>
+
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold text-xs border border-emerald-500/20">Logic 3</span>
+              <h4 class="text-sm font-semibold text-white">FastAPI &amp; PostGIS Single-Pass GeoJSON Serving Sequence</h4>
+            </div>
+            <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Client as Web GIS Client / Browser
+    participant API as FastAPI (uvicorn :8000)
+    participant PostGIS as PostgreSQL 16 + PostGIS 3.4
+
+    Client->>API: GET /api/v1/anomalies
+    API->>PostGIS: Single-pass ST_AsGeoJSON + jsonb_agg query
+    Note over PostGIS: ST_AsGeoJSON(geometry)::jsonb aggregates polygons into FeatureCollection
+    PostGIS-->>API: Stream GeoJSON payload
+    API-->>Client: 200 OK (application/json, GeoJSON)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const AOI_BOUNDS = [[-3.95, 114.65], [-3.75, 114.85]];
+    const map = L.map('map').fitBounds(AOI_BOUNDS);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const aoiRect = L.rectangle(AOI_BOUNDS, {
+      color: '#22d3ee',
+      weight: 2,
+      fillOpacity: 0.05
+    }).addTo(map);
+
+    const sampleGeoJSON = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: { name: 'Tanah Laut Zone A', ndvi_shift: '-0.23', model: 'Isolation Forest (-1)' },
+          geometry: { type: 'Point', coordinates: [114.73, -3.83] }
+        },
+        {
+          type: 'Feature',
+          properties: { name: 'Tanah Laut Zone B', ndvi_shift: '-0.19', model: 'Isolation Forest (-1)' },
+          geometry: { type: 'Point', coordinates: [114.79, -3.88] }
+        },
+        {
+          type: 'Feature',
+          properties: { name: 'Tanah Laut Zone C', ndvi_shift: '-0.27', model: 'Isolation Forest (-1)' },
+          geometry: { type: 'Point', coordinates: [114.70, -3.79] }
+        },
+        {
+          type: 'Feature',
+          properties: { name: 'Tanah Laut Zone D', ndvi_shift: '-0.21', model: 'Isolation Forest (-1)' },
+          geometry: { type: 'Point', coordinates: [114.81, -3.81] }
+        }
+      ]
+    };
+
+    let anomalyLayer = L.geoJSON(sampleGeoJSON, {
+      pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+        radius: 8,
+        fillColor: '#f43f5e',
+        color: '#fda4af',
+        weight: 1.5,
+        opacity: 1,
+        fillOpacity: 0.85
+      }),
+      onEachFeature: (feature, layer) => {
+        const p = feature.properties;
+        layer.bindPopup(`<strong>${p.name}</strong><br/>NDVI Shift: ${p.ndvi_shift}<br/>Flag: ${p.model}`);
+      }
+    }).addTo(map);
+
+    let anomaliesVisible = true;
+
+    function zoomToAOI() {
+      map.fitBounds(AOI_BOUNDS);
+    }
+
+    function toggleAnomalies() {
+      if (anomaliesVisible) {
+        map.removeLayer(anomalyLayer);
+      } else {
+        map.addLayer(anomalyLayer);
+      }
+      anomaliesVisible = !anomaliesVisible;
+    }
+
+    function changeDataSource(mode) {
+      const counter = document.getElementById('activePolygonCount');
+      if (mode === 'live') {
+        fetch('http://localhost:8000/api/v1/anomalies')
+          .then(res => res.json())
+          .then(data => {
+            map.removeLayer(anomalyLayer);
+            anomalyLayer = L.geoJSON(data).addTo(map);
+            anomaliesVisible = true;
+            counter.textContent = `Loaded: ${data.features?.length ?? 0} live features`;
+          })
+          .catch(() => {
+            counter.textContent = 'Live API offline (showing sample)';
+          });
+      } else {
+        map.removeLayer(anomalyLayer);
+        anomalyLayer = L.geoJSON(sampleGeoJSON, {
+          pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+            radius: 8,
+            fillColor: '#f43f5e',
+            color: '#fda4af',
+            weight: 1.5,
+            opacity: 1,
+            fillOpacity: 0.85
+          }),
+          onEachFeature: (feature, layer) => {
+            const p = feature.properties;
+            layer.bindPopup(`<strong>${p.name}</strong><br/>NDVI Shift: ${p.ndvi_shift}<br/>Flag: ${p.model}`);
+          }
+        }).addTo(map);
+        anomaliesVisible = true;
+        counter.textContent = 'Loaded: 4 sample zones';
+      }
+    }
+
+    let mermaidRendered = false;
+
+    function switchTab(tabName) {
+      ['benchmark', 'methodology', 'architecture'].forEach(name => {
+        document.getElementById(`tab-${name}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${name}`);
+        btn.classList.remove('border-cyan-400', 'text-cyan-400');
+        btn.classList.add('border-transparent', 'text-slate-400');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.remove('border-transparent', 'text-slate-400');
+      activeBtn.classList.add('border-cyan-400', 'text-cyan-400');
+
+      if (tabName === 'architecture' && !mermaidRendered && typeof mermaid !== 'undefined') {
+        mermaid.run({ querySelector: '#tab-architecture .mermaid' });
+        mermaidRendered = true;
+      }
+    }
+  </script>
+</body>
+</html>
